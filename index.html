@@ -1,0 +1,447 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050b10">
+<title>LINKBIO — Your Digital Space</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg:#050b10;
+  --panel:rgba(255,255,255,.07);
+  --border:rgba(255,255,255,.13);
+  --text:#f4ffff;
+  --muted:#9bb1b5;
+  --accent:#00ffff;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100vh;color:var(--text);
+  font-family:Arial,sans-serif;
+  background:radial-gradient(circle at 50% 0,#00434a 0,#07151b 38%,#030608 100%);
+}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+.top{
+  max-width:900px;margin:auto;padding:22px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.brand{font-weight:900;letter-spacing:3px;color:var(--accent)}
+.glass{
+  background:var(--panel);border:1px solid var(--border);
+  backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  border-radius:22px;box-shadow:0 15px 45px #0005;
+}
+.page{max-width:650px;margin:30px auto;padding:20px}
+.profile{text-align:center;overflow:hidden}
+.banner{height:180px;background:linear-gradient(120deg,#003e45,#00a5a5)}
+.banner img{width:100%;height:100%;object-fit:cover}
+.avatar{
+  width:112px;height:112px;border-radius:50%;object-fit:cover;
+  border:4px solid #07151b;background:#123;margin-top:-57px;
+  position:relative;
+}
+h1{font-size:27px;margin:14px 0 8px}
+.description{color:var(--muted);line-height:1.6;padding:0 20px 20px}
+.links{display:grid;gap:13px;margin-top:20px}
+.link{
+  display:flex;align-items:center;gap:14px;padding:16px 18px;
+  color:var(--text);text-decoration:none;transition:.2s;
+}
+.link:hover{transform:translateY(-3px);border-color:var(--accent)}
+.link img{width:30px;height:30px;object-fit:cover;border-radius:9px}
+.link strong{flex:1}
+.link span{color:var(--accent)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:35px 10px}
+#creator{cursor:pointer}
+#admin{display:none;max-width:850px;margin:25px auto;padding:20px}
+.panel{padding:22px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.tabs button,.btn{
+  border:1px solid var(--border);background:#ffffff12;color:var(--text);
+  border-radius:12px;padding:11px 15px;
+}
+.tabs button.active,.btn.primary{background:var(--accent);color:#001416;font-weight:bold}
+.field{display:grid;gap:7px;margin:14px 0}
+.field label{font-size:13px;color:var(--muted)}
+.field input,.field textarea{
+  width:100%;padding:13px;border-radius:12px;
+  color:var(--text);background:#0005;border:1px solid var(--border);
+  outline:none;
+}
+.field textarea{min-height:90px;resize:vertical}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.notice{color:var(--muted);font-size:13px;line-height:1.5}
+.item{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:12px;margin:10px 0;background:#ffffff09;border-radius:12px;
+}
+.item button{background:#642c35;color:white;border:0;border-radius:8px;padding:8px}
+#loginView{max-width:420px;margin:70px auto;padding:25px}
+#loginView h2{text-align:center}
+.hidden{display:none!important}
+#status{font-size:13px;color:var(--accent);margin-top:12px}
+@media(max-width:600px){
+  .page{margin:10px auto;padding:14px}
+  .banner{height:145px}
+  #admin{padding:12px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">LINKBIO</div>
+  <div class="notice">YOUR DIGITAL SPACE</div>
+</header>
+
+<main id="public" class="page">
+  <section class="glass profile">
+    <div class="banner" id="bannerBox">
+      <img id="bannerImg" class="hidden" alt="Banner">
+    </div>
+    <img id="avatarImg" class="avatar" alt="Profile">
+    <h1 id="username">Thekingszenjoy</h1>
+    <p id="description" class="description">Welcome to my digital space.</p>
+  </section>
+  <section id="publicLinks" class="links"></section>
+  <footer>
+    <span id="creator">Created with ♥ by Thekingszenjoy</span>
+  </footer>
+</main>
+
+<section id="loginView" class="glass hidden">
+  <h2>ADMIN LOGIN</h2>
+  <p class="notice">Masuk menggunakan akun admin Supabase.</p>
+  <form id="loginForm">
+    <div class="field">
+      <label>Email</label>
+      <input id="email" type="email" required autocomplete="username">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input id="password" type="password" required autocomplete="current-password">
+    </div>
+    <div class="actions">
+      <button class="btn primary" type="submit">LOGIN</button>
+      <button class="btn" type="button" id="backPublic">KEMBALI</button>
+    </div>
+  </form>
+  <p id="loginError" class="notice"></p>
+</section>
+
+<section id="admin" class="glass">
+  <div class="panel">
+    <h2>ADMIN DASHBOARD</h2>
+    <p class="notice">Kelola profil dan tautan LINKBIO kamu.</p>
+    <div class="tabs">
+      <button class="active" data-tab="profileTab">Profil</button>
+      <button data-tab="linksTab">Link</button>
+      <button data-tab="appearanceTab">Tampilan</button>
+      <button id="logoutBtn">Logout</button>
+    </div>
+
+    <div id="profileTab">
+      <h3>Pengaturan Profil</h3>
+      <div class="field"><label>Username</label><input id="editUsername"></div>
+      <div class="field"><label>Deskripsi</label><textarea id="editDescription"></textarea></div>
+      <div class="field"><label>Foto profil</label><input id="avatarFile" type="file" accept="image/*"></div>
+      <div class="field"><label>Banner</label><input id="bannerFile" type="file" accept="image/*"></div>
+      <button class="btn primary" id="saveProfile">Simpan Profil</button>
+    </div>
+
+    <div id="linksTab" class="hidden">
+      <h3>Tambah Link</h3>
+      <div class="field"><label>Nama link</label><input id="linkName" placeholder="Instagram"></div>
+      <div class="field"><label>URL link</label><input id="linkUrl" placeholder="https://..."></div>
+      <div class="field"><label>Ikon (opsional)</label><input id="linkIcon" type="file" accept="image/*"></div>
+      <button class="btn primary" id="addLink">Tambah Link</button>
+      <h3>Daftar Link</h3>
+      <div id="adminLinks"></div>
+    </div>
+
+    <div id="appearanceTab" class="hidden">
+      <h3>Warna Tampilan</h3>
+      <div class="field"><label>Warna aksen</label><input id="accentColor" type="color" value="#00ffff"></div>
+      <div class="field"><label>Warna latar</label><input id="bgColor" type="color" value="#050b10"></div>
+      <button class="btn primary" id="saveAppearance">Simpan Tampilan</button>
+    </div>
+    <p id="status"></p>
+  </div>
+</section>
+
+<script>
+/* KONFIGURASI SUPABASE */
+const SUPABASE_URL = "https://tcveeyzgpdqqijedhrwf.supabase.co";
+const SUPABASE_KEY = "sb_publishable_TujLAM4G0in3o2av5Js5MA_GKTlWNAo";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const BUCKET = "linkbio-assets";
+let profile = null;
+let links = [];
+let currentUser = null;
+
+const $ = id => document.getElementById(id);
+const status = message => $("status").textContent = message;
+
+function showPublic(){
+  $("public").classList.remove("hidden");
+  $("loginView").classList.add("hidden");
+  $("admin").style.display = "none";
+}
+function showLogin(){
+  $("public").classList.add("hidden");
+  $("admin").style.display = "none";
+  $("loginView").classList.remove("hidden");
+}
+function showAdmin(){
+  $("public").classList.add("hidden");
+  $("loginView").classList.add("hidden");
+  $("admin").style.display = "block";
+}
+function safeUrl(url){
+  try{
+    const parsed = new URL(url);
+    return ["http:","https:"].includes(parsed.protocol) ? parsed.href : null;
+  }catch{return null}
+}
+function renderPublic(){
+  $("username").textContent = profile?.username || "Thekingszenjoy";
+  $("description").textContent = profile?.description || "Welcome to my digital space.";
+
+  if(profile?.logo_url){
+    $("avatarImg").src = profile.logo_url;
+  }else{
+    $("avatarImg").src = "https://placehold.co/200x200/07343a/00ffff?text=PROFILE";
+  }
+
+  if(profile?.banner_url){
+    $("bannerImg").src = profile.banner_url;
+    $("bannerImg").classList.remove("hidden");
+  }else{
+    $("bannerImg").classList.add("hidden");
+  }
+
+  if(profile?.accent_color){
+    document.documentElement.style.setProperty("--accent",profile.accent_color);
+  }
+  if(profile?.bg_color){
+    document.documentElement.style.setProperty("--bg",profile.bg_color);
+  }
+
+  $("publicLinks").innerHTML = "";
+  links.forEach(link=>{
+    const url = safeUrl(link.url);
+    if(!url)return;
+    const a = document.createElement("a");
+    a.className = "glass link";
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+
+    if(link.icon_url){
+      const img = document.createElement("img");
+      img.src = link.icon_url;
+      img.alt = "";
+      a.appendChild(img);
+    }
+
+    const name = document.createElement("strong");
+    name.textContent = link.name;
+    a.appendChild(name);
+
+    const arrow = document.createElement("span");
+    arrow.textContent = "↗";
+    a.appendChild(arrow);
+    $("publicLinks").appendChild(a);
+  });
+}
+
+async function loadData(){
+  status("Memuat data...");
+  const {data:p,error:pe} = await db.from("site_profile")
+    .select("*").order("id",{ascending:true}).limit(1);
+
+  if(pe){status("Gagal memuat profil: "+pe.message);return;}
+  profile = p?.[0] || null;
+
+  const {data:l,error:le} = await db.from("site_links")
+    .select("*").order("position",{ascending:true}).order("id",{ascending:true});
+
+  if(le){status("Gagal memuat link: "+le.message);return;}
+  links = l || [];
+  renderPublic();
+  renderAdminLinks();
+  fillProfileForm();
+  status("");
+}
+
+function fillProfileForm(){
+  $("editUsername").value = profile?.username || "Thekingszenjoy";
+  $("editDescription").value = profile?.description || "";
+  $("accentColor").value = profile?.accent_color || "#00ffff";
+  $("bgColor").value = profile?.bg_color || "#050b10";
+}
+
+function renderAdminLinks(){
+  $("adminLinks").innerHTML = "";
+  links.forEach(link=>{
+    const row = document.createElement("div");
+    row.className = "item";
+    const name = document.createElement("span");
+    name.textContent = link.name + " — " + link.url;
+    const del = document.createElement("button");
+    del.textContent = "Hapus";
+    del.onclick = ()=>deleteLink(link.id);
+    row.append(name,del);
+    $("adminLinks").appendChild(row);
+  });
+}
+
+async function uploadImage(file){
+  if(!file)return null;
+  if(!file.type.startsWith("image/"))throw new Error("File harus berupa gambar.");
+  if(file.size > 5*1024*1024)throw new Error("Ukuran gambar maksimal 5 MB.");
+
+  const ext = file.name.split(".").pop().replace(/[^a-zA-Z0-9]/g,"") || "jpg";
+  const path = Date.now()+"-"+Math.random().toString(36).slice(2)+"."+ext;
+  const {error} = await db.storage.from(BUCKET).upload(path,file,{
+    cacheControl:"3600",upsert:false,contentType:file.type
+  });
+  if(error)throw error;
+  const {data} = db.storage.from(BUCKET).getPublicUrl(path);
+  return data.publicUrl;
+}
+
+async function saveProfile(){
+  try{
+    status("Menyimpan profil...");
+    let logo = profile?.logo_url || "";
+    let banner = profile?.banner_url || "";
+
+    if($("avatarFile").files[0])logo = await uploadImage($("avatarFile").files[0]);
+    if($("bannerFile").files[0])banner = await uploadImage($("bannerFile").files[0]);
+
+    const payload = {
+      username:$("editUsername").value.trim() || "Thekingszenjoy",
+      description:$("editDescription").value.trim(),
+      logo_url:logo,banner_url:banner
+    };
+
+    let result;
+    if(profile?.id){
+      result = await db.from("site_profile").update(payload).eq("id",profile.id);
+    }else{
+      result = await db.from("site_profile").insert(payload);
+    }
+    if(result.error)throw result.error;
+
+    $("avatarFile").value="";
+    $("bannerFile").value="";
+    await loadData();
+    status("Profil berhasil disimpan.");
+  }catch(error){status("Gagal: "+error.message);}
+}
+
+async function addLink(){
+  try{
+    const name = $("linkName").value.trim();
+    const url = safeUrl($("linkUrl").value.trim());
+    if(!name || !url){status("Isi nama dan URL yang valid.");return;}
+
+    status("Menambahkan link...");
+    let icon_url = "";
+    if($("linkIcon").files[0])icon_url = await uploadImage($("linkIcon").files[0]);
+
+    const {error} = await db.from("site_links").insert({
+      name,url,icon_url,position:links.length
+    });
+    if(error)throw error;
+
+    $("linkName").value="";
+    $("linkUrl").value="";
+    $("linkIcon").value="";
+    await loadData();
+    status("Link berhasil ditambahkan.");
+  }catch(error){status("Gagal: "+error.message);}
+}
+
+async function deleteLink(id){
+  if(!confirm("Yakin ingin menghapus link ini?"))return;
+  const {error} = await db.from("site_links").delete().eq("id",id);
+  if(error){status("Gagal menghapus: "+error.message);return;}
+  await loadData();
+  status("Link berhasil dihapus.");
+}
+
+async function saveAppearance(){
+  if(!profile?.id){status("Simpan profil terlebih dahulu.");return;}
+  const {error} = await db.from("site_profile").update({
+    accent_color:$("accentColor").value,
+    bg_color:$("bgColor").value
+  }).eq("id",profile.id);
+  if(error){status("Gagal: "+error.message);return;}
+  await loadData();
+  status("Tampilan berhasil disimpan.");
+}
+
+$("creator").addEventListener("click",async()=>{
+  const {data:{session}} = await db.auth.getSession();
+  if(session){
+    currentUser = session.user;
+    showAdmin();
+    await loadData();
+  }else{
+    showLogin();
+  }
+});
+
+$("backPublic").onclick = showPublic;
+
+$("loginForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  $("loginError").textContent = "Memeriksa akun...";
+  const {data,error} = await db.auth.signInWithPassword({
+    email:$("email").value.trim(),
+    password:$("password").value
+  });
+  if(error){
+    $("loginError").textContent = "Login gagal: "+error.message;
+    return;
+  }
+  currentUser = data.user;
+  $("password").value="";
+  showAdmin();
+  await loadData();
+});
+
+$("logoutBtn").onclick = async()=>{
+  await db.auth.signOut();
+  currentUser = null;
+  showPublic();
+};
+
+document.querySelectorAll("[data-tab]").forEach(button=>{
+  button.onclick = ()=>{
+    document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("active"));
+    button.classList.add("active");
+    ["profileTab","linksTab","appearanceTab"].forEach(id=>{
+      $(id).classList.toggle("hidden",id!==button.dataset.tab);
+    });
+  };
+});
+
+$("saveProfile").onclick = saveProfile;
+$("addLink").onclick = addLink;
+$("saveAppearance").onclick = saveAppearance;
+
+db.auth.onAuthStateChange((_event,session)=>{
+  currentUser = session?.user || null;
+});
+
+loadData();
+</script>
+</body>
+</html>
