@@ -441,7 +441,28 @@ db.auth.onAuthStateChange((_event,session)=>{
   currentUser = session?.user || null;
 });
 
-loadData();
+loadData();db.auth.onAuthStateChange((event, session) => {
+  if (event === "PASSWORD_RECOVERY") {
+    setTimeout(async () => {
+      const newPassword = prompt("Masukkan password admin baru (minimal 8 karakter):");
+
+      if (!newPassword || newPassword.length < 8) {
+        alert("Password minimal 8 karakter.");
+        return;
+      }
+
+      const { error } = await db.auth.updateUser({
+        password: newPassword
+      });
+
+      if (error) {
+        alert("Gagal mengubah password: " + error.message);
+      } else {
+        alert("Password berhasil diubah! Silakan login kembali.");
+      }
+    }, 100);
+  }
+});
 </script>
 </body>
 </html>
